@@ -89,7 +89,7 @@ const siteConfig = {
    * tells visitors to email instead (same behaviour as the original site).
    */
   contactFormEndpoint:
-    "https://script.google.com/macros/s/AKfycbw0VIXEUbICluqRaUqegFoPsnd33Y1gZNA1OBPtTcMctYuXhLxwwqVLvNzIoShsNA/exec",
+    "https://script.google.com/macros/s/AKfycbzsn4AMheFZOHFdkTSgvwUKY-JsVursdjEY3QwB_l8CPZ3H9_7pwJ6VB8ObD9g73nl0/exec",
 
   /**
    * >>> REPLACE: hosted (live) URL of the interactive 3D store demo shown in
