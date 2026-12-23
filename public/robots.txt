@@ -1,0 +1,6 @@
+# Orchestware: https://orchestware.com/
+User-agent: *
+Allow: /
+
+# Keep in sync with siteConfig.siteUrl if the domain ever changes.
+Sitemap: https://orchestware.com/sitemap.xml

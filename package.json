@@ -1,0 +1,21 @@
+{
+  "name": "orchestware-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Orchestware website: Next.js static export for GitHub Pages",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "npx serve@latest out",
+    "assets": "python scripts/generate-logo-assets.py"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "dependencies": {
+    "lucide-react": "^1.95.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

@@ -1,0 +1,42 @@
+/* Standalone privacy page. Reuses the site's panel look (rounded #FFFDF8
+   section, Playfair heading) so it feels part of the same site. */
+.panel {
+  max-width: 1240px;
+  width: calc(100% - 32px);
+  margin: 0 auto 20px;
+  border-radius: 24px;
+  background: #fffdf8;
+  padding: 112px clamp(24px, 6vw, 88px);
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  color: #8b1e2d;
+  margin-bottom: 24px;
+}
+.back:hover {
+  text-decoration: underline;
+}
+.panel h1 {
+  font-size: clamp(32px, 4.4vw, 52px);
+  margin-bottom: 24px;
+}
+.panel h2 {
+  font-size: clamp(22px, 2.6vw, 28px);
+  margin: 36px 0 10px;
+}
+.panel a:not(.back) {
+  text-decoration: underline;
+  font-weight: 600;
+}
+@media (max-width: 860px) {
+  .panel {
+    padding-top: 64px;
+    padding-bottom: 64px;
+    border-radius: 28px;
+    width: calc(100% - 16px);
+  }
+}
