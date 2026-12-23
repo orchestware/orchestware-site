@@ -118,10 +118,10 @@ If the domain ever changes, update `siteConfig.siteUrl`, `public/CNAME` and the 
 
 ## Google Sheets contact form
 
-Enquiries are posted to a Google Apps Script web app that appends one row per enquiry to a Google Sheet. Stored columns: **Timestamp, Name, Business email, Company / website, Requirement category, Project description**, plus the visitor's clock time and the page URL.
+Enquiries are posted to a Google Apps Script web app that appends one row per enquiry to a Google Sheet. Columns (row 1 of the sheet): **Timestamp, Name, Email, Company, Requirement, Description, Status, Notes**. Each new enquiry gets Status `New` and an empty Notes cell, so the sheet doubles as a simple CRM you update while following up.
 
 ### 1. Create the Google Sheet
-Create a new sheet in Google Drive, e.g. *Orchestware Enquiries*. You don't need to add headers; the script creates an `Enquiries` tab with headers on first run.
+Create a sheet in Google Drive, e.g. *Orchestware – Client Enquiries*, with the headers above in row 1 (or leave it empty and the script adds them). By default the script writes to the **first tab**; set `SHEET_NAME` in the script to use another tab.
 
 ### 2. Create the Apps Script
 In the Sheet, open **Extensions → Apps Script**. Delete the sample code and paste the whole of [`google-apps-script/Code.gs`](google-apps-script/Code.gs). Save.
@@ -129,7 +129,7 @@ In the Sheet, open **Extensions → Apps Script**. Delete the sample code and pa
 Optional: set `NOTIFY_EMAIL` at the top of the script to get an email for each enquiry.
 
 ### 3. Authorise it once
-In the editor, choose the `setup` function and click **Run**. Approve the permission prompt (the script needs your spreadsheet, plus email if `NOTIFY_EMAIL` is set). This creates the `Enquiries` tab.
+In the editor, choose the `setup` function and click **Run**. Approve the permission prompt (the script needs your spreadsheet, plus email if `NOTIFY_EMAIL` is set). The log shows which tab it will write to.
 
 ### 4. Deploy it as a web app
 **Deploy → New deployment →** gear icon **→ Web app**:
@@ -153,7 +153,7 @@ Commit and push; the site redeploys automatically.
 
 ### 7. Test a submission
 1. Open the `/exec` URL in a browser. You should see `{"ok":true,"service":"orchestware-contact"}`.
-2. On the live site (or `npm run dev`), submit the form. You should see **"Enquiry received. Thank you."** and a new row in the `Enquiries` tab.
+2. On the live site (or `npm run dev`), submit the form. You should see **"Enquiry received. Thank you."** and a new row with Status `New` in the sheet.
 3. If you see **"We couldn't confirm your enquiry…"**, check **Apps Script → Executions** for errors and confirm the deployment access is *Anyone*.
 
 **Updating the script later:** use **Deploy → Manage deployments → Edit → Version: New version**. That keeps the same URL. A *New deployment* creates a new URL, which you would then have to paste into `siteConfig.js` again.

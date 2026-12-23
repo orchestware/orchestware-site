@@ -68,7 +68,10 @@ export async function submitEnquiry(values, { timeoutMs = 20000 } = {}) {
       signal: controller.signal,
     });
     const data = await res.json();
-    if (!data || data.ok !== true) throw new Error('Submission rejected');
+    // Accept either response style: { ok: true } or { success: true }.
+    if (!data || (data.ok !== true && data.success !== true)) {
+      throw new Error((data && data.message) || 'Submission rejected');
+    }
     return true;
   } finally {
     clearTimeout(timer);

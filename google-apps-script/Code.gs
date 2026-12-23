@@ -1,73 +1,78 @@
 /**
  * Orchestware: contact form backend (Google Apps Script web app).
  *
- * Receives enquiries from the website and appends them to the "Enquiries"
- * tab of the Google Sheet this script is bound to.
+ * Appends each website enquiry to the "Orchestware – Client Enquiries" sheet,
+ * in this column order (row 1 headers):
  *
- * Deploy: Extensions → Apps Script (from inside the Sheet) → paste this file →
- * Deploy → New deployment → Web app → Execute as: Me, Who has access: Anyone.
- * Copy the /exec URL into src/config/siteConfig.js → contactFormEndpoint.
- * Full steps: README.md → "Google Sheets contact form".
+ *   A Timestamp | B Name | C Email | D Company | E Requirement |
+ *   F Description | G Status ("New") | H Notes ("")
  *
- * Nothing secret is needed on the website: the script runs as you, so only
- * this script (not the visitor or the website) can write to your Sheet.
+ * Status and Notes make the sheet a simple CRM: update them by hand as you
+ * follow up with each prospect.
+ *
+ * Accepts both request formats:
+ *  - application/x-www-form-urlencoded (what the website sends; a CORS
+ *    "simple request", so the browser needs no preflight)
+ *  - JSON (handy for manual tests with curl/Postman)
+ *
+ * Deploy: open the Sheet → Extensions → Apps Script → paste this file →
+ * Deploy → Manage deployments → Edit → Version: New version → Deploy
+ * (keeps the same /exec URL). Full steps: README.md → "Google Sheets contact form".
  */
 
-const SHEET_NAME = 'Enquiries';
-const HEADERS = [
-  'Timestamp',
-  'Name',
-  'Business email',
-  'Company / website',
-  'Requirement category',
-  'Project description',
-  'Submitted at (visitor clock)',
-  'Page',
-];
+// Tab that receives enquiries. Leave '' to use the first tab of the sheet.
+const SHEET_NAME = '';
+// Only needed if this script is NOT opened from the Sheet (standalone script):
+// paste the ID from the sheet URL  docs.google.com/spreadsheets/d/<ID>/edit
+const SPREADSHEET_ID = '';
 // Optional: an address to notify on every new enquiry. Leave '' to disable.
 const NOTIFY_EMAIL = '';
 
-const LIMITS = { name: 120, email: 254, company: 200, service: 120, message: 5000, page: 500 };
+const HEADERS = ['Timestamp', 'Name', 'Email', 'Company', 'Requirement', 'Description', 'Status', 'Notes'];
+const LIMITS = { name: 120, email: 254, company: 200, requirement: 120, description: 5000 };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 function doPost(e) {
-  const p = (e && e.parameter) || {};
+  let p;
+  try {
+    p = readParams_(e);
+  } catch (err) {
+    return json_({ ok: false, success: false, message: 'Unreadable request' });
+  }
 
   // Honeypot: bots fill every field; people never see this one. Pretend success.
-  if (p.hp) return json_({ ok: true });
+  if (p.hp) return json_({ ok: true, success: true });
 
-  const clean = (k) => String(p[k] || '').trim().slice(0, LIMITS[k] || 500);
+  const clean = (v, max) => String(v || '').trim().slice(0, max);
   const data = {
-    name: clean('name'),
-    email: clean('email'),
-    company: clean('company'),
-    service: clean('service'),
-    message: clean('message'),
-    submittedAt: String(p.submittedAt || '').slice(0, 40),
-    page: clean('page'),
+    name: clean(p.name, LIMITS.name),
+    email: clean(p.email, LIMITS.email),
+    company: clean(p.company, LIMITS.company),
+    // The website sends `service` / `message`; also accept these names.
+    requirement: clean(p.requirement || p.service, LIMITS.requirement),
+    description: clean(p.description || p.message, LIMITS.description),
   };
 
-  if (!data.name || !data.message || !EMAIL_RE.test(data.email)) {
-    return json_({ ok: false, error: 'invalid' });
+  if (!data.name || !data.description || !EMAIL_RE.test(data.email)) {
+    return json_({ ok: false, success: false, message: 'Missing or invalid fields' });
   }
 
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(10000); // serialise concurrent submissions
-    const sheet = getSheet_();
-    sheet.appendRow([
-      new Date(),
-      safe_(data.name),
-      safe_(data.email),
-      safe_(data.company),
-      safe_(data.service),
-      safe_(data.message),
-      safe_(data.submittedAt),
-      safe_(data.page),
+    getSheet_().appendRow([
+      new Date(),            // Timestamp
+      safe_(data.name),      // Name
+      safe_(data.email),     // Email
+      safe_(data.company),   // Company
+      safe_(data.requirement), // Requirement
+      safe_(data.description), // Description
+      'New',                 // Status
+      '',                    // Notes
     ]);
   } catch (err) {
     console.error(err);
-    return json_({ ok: false, error: 'storage' });
+    return json_({ ok: false, success: false, message: 'Could not save the enquiry' });
   } finally {
     lock.releaseLock();
   }
@@ -81,10 +86,10 @@ function doPost(e) {
         body: [
           'Name: ' + data.name,
           'Email: ' + data.email,
-          'Company / website: ' + data.company,
-          'Requirement: ' + data.service,
+          'Company: ' + data.company,
+          'Requirement: ' + data.requirement,
           '',
-          data.message,
+          data.description,
         ].join('\n'),
       });
     } catch (err) {
@@ -92,17 +97,33 @@ function doPost(e) {
     }
   }
 
-  return json_({ ok: true });
+  return json_({ ok: true, success: true, message: 'Enquiry saved' });
 }
 
 /** Health check: open the /exec URL in a browser to see {"ok":true,...}. */
 function doGet() {
-  return json_({ ok: true, service: 'orchestware-contact' });
+  return json_({ ok: true, success: true, service: 'orchestware-contact' });
+}
+
+/** Read form-encoded parameters, or a JSON body if one was sent. */
+function readParams_(e) {
+  if (!e) return {};
+  const body = e.postData && e.postData.contents;
+  const type = (e.postData && e.postData.type) || '';
+  const looksJson = body && /^\s*\{/.test(body);
+  if (body && (type.indexOf('json') !== -1 || looksJson)) {
+    return JSON.parse(body);
+  }
+  // application/x-www-form-urlencoded: Apps Script has already decoded it.
+  return e.parameter || {};
 }
 
 function getSheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sheet = ss.getSheetByName(SHEET_NAME);
+  const ss = SPREADSHEET_ID
+    ? SpreadsheetApp.openById(SPREADSHEET_ID)
+    : SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error('No spreadsheet: set SPREADSHEET_ID or open the script from the Sheet');
+  let sheet = SHEET_NAME ? ss.getSheetByName(SHEET_NAME) : ss.getSheets()[0];
   if (!sheet) sheet = ss.insertSheet(SHEET_NAME);
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(HEADERS);
@@ -124,7 +145,7 @@ function json_(obj) {
   );
 }
 
-/** Run once from the editor to create the sheet and grant permissions. */
+/** Run once from the editor to grant permissions and check the sheet. */
 function setup() {
-  getSheet_();
+  console.log('Writing to tab: ' + getSheet_().getName());
 }
