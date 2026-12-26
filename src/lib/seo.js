@@ -63,6 +63,10 @@ export function buildMetadata({ title, description, path = '/' } = {}) {
     icons: {
       icon: [
         { url: icons.favicon, sizes: 'any' },
+        // Larger PNGs first in size order; Google Search picks a 48px-multiple.
+        { url: icons.favicon192, sizes: '192x192', type: 'image/png' },
+        { url: icons.favicon96, sizes: '96x96', type: 'image/png' },
+        { url: icons.favicon48, sizes: '48x48', type: 'image/png' },
         { url: icons.favicon32, sizes: '32x32', type: 'image/png' },
         { url: icons.favicon16, sizes: '16x16', type: 'image/png' },
       ],

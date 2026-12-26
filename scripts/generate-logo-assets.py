@@ -162,11 +162,13 @@ def main():
 
     # --- Icons -----------------------------------------------------------
     badge = disc_badge(mark, 512, scale=0.9)
-    for s in (16, 32, 48):
+    # 48/96/192 are multiples of 48px, the sizes Google Search prefers.
+    for s in (16, 32, 48, 96, 192):
         resize(badge, s).save(ICONS / f"favicon-{s}.png", optimize=True)
-    resize(badge, 256).save(
-        ICONS / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48), (64, 64)]
-    )
+    ico_sizes = [(16, 16), (32, 32), (48, 48), (64, 64)]
+    resize(badge, 256).save(ICONS / "favicon.ico", sizes=ico_sizes)
+    # Also at the site root: Google and many tools request /favicon.ico.
+    resize(badge, 256).save(ROOT / "public" / "favicon.ico", sizes=ico_sizes)
     # Apple touch icon: opaque (iOS fills transparency with black).
     on_background(mark, 180, CREAM, 0.80).convert("RGB").save(
         ICONS / "apple-touch-icon.png", optimize=True

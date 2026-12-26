@@ -123,6 +123,10 @@ const siteConfig = {
     favicon: "/icons/favicon.ico",
     favicon16: "/icons/favicon-16.png",
     favicon32: "/icons/favicon-32.png",
+    // Multiples of 48px: the sizes Google Search uses for result favicons.
+    favicon48: "/icons/favicon-48.png",
+    favicon96: "/icons/favicon-96.png",
+    favicon192: "/icons/favicon-192.png",
     appleTouch: "/icons/apple-touch-icon.png",
     icon192: "/icons/icon-192.png",
     icon512: "/icons/icon-512.png",
